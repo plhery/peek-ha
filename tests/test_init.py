@@ -11,9 +11,10 @@ from pytest_homeassistant_custom_component.typing import ClientSessionGenerator
 
 from homeassistant.config_entries import SOURCE_REAUTH, ConfigEntryState
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import issue_registry as ir
 from homeassistant.setup import async_setup_component
 
-from custom_components.peek.const import DOMAIN
+from custom_components.peek.const import DOMAIN, ISSUE_MISSING_EDIT_SCOPE
 
 from .common import (
     ACTIVE_QUERY,
@@ -27,10 +28,25 @@ from .common import (
 )
 from .conftest import token
 
+EVERY_SCOPE = "parcels:read parcels:write parcels:edit"
+
 
 def reauth_flows(hass: HomeAssistant) -> list:
     """The sign-in flows waiting for the user."""
     return [flow for flow in hass.config_entries.flow.async_progress() if flow["context"]["source"] == SOURCE_REAUTH]
+
+
+def edit_issue(hass: HomeAssistant) -> ir.IssueEntry | None:
+    """The repair issue asking an old connection to sign in again, while active."""
+    issue = ir.async_get(hass).async_get_issue(DOMAIN, ISSUE_MISSING_EDIT_SCOPE)
+    return issue if issue and issue.active else None
+
+
+async def _sign_in_again(hass: HomeAssistant, entry: MockConfigEntry, scope: str) -> None:
+    """What a new sign-in leaves: a token with `scope`, and the entry reloaded."""
+    hass.config_entries.async_update_entry(entry, data={**entry.data, "token": {**entry.data["token"], "scope": scope}})
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
 
 
 async def test_setup_and_unload(hass: HomeAssistant, setup_integration: MockConfigEntry) -> None:
@@ -166,6 +182,65 @@ async def test_remove_revokes(
     }
 
 
+async def test_old_connection_asks_to_sign_in_again(hass: HomeAssistant, setup_integration: MockConfigEntry) -> None:
+    """A connection signed in before editing came keeps working, and Repairs says to sign in again to edit."""
+    assert setup_integration.state is ConfigEntryState.LOADED
+    issue = edit_issue(hass)
+    assert issue is not None
+    assert issue.severity is ir.IssueSeverity.WARNING
+    assert not issue.is_fixable
+    assert issue.translation_key == ISSUE_MISSING_EDIT_SCOPE
+    assert issue.translation_placeholders == {"entry_url": "/config/integrations/integration/peek"}
+    # Not an authentication failure: nothing stops, and no sign-in starts by itself.
+    assert not reauth_flows(hass)
+    assert hass.states.get("sensor.peek_on_the_way").state == "6"
+
+
+async def test_signing_in_again_clears_the_issue(hass: HomeAssistant, setup_integration: MockConfigEntry) -> None:
+    """A sign-in that grants editing removes the issue; one that doesn't keeps it."""
+    await _sign_in_again(hass, setup_integration, "parcels:read parcels:write")
+    assert edit_issue(hass) is not None
+    await _sign_in_again(hass, setup_integration, EVERY_SCOPE)
+    assert edit_issue(hass) is None
+    assert ir.async_get(hass).async_get_issue(DOMAIN, ISSUE_MISSING_EDIT_SCOPE) is None
+
+
+async def test_ignored_issue_stays_ignored(hass: HomeAssistant, setup_integration: MockConfigEntry) -> None:
+    """Someone who only uses the sensors ignores the issue once: reloading doesn't bring it back."""
+    ir.async_get(hass).async_ignore(DOMAIN, ISSUE_MISSING_EDIT_SCOPE, True)
+    await _sign_in_again(hass, setup_integration, "parcels:read parcels:write")
+    issue = edit_issue(hass)
+    assert issue is not None
+    assert issue.dismissed_version is not None
+
+
+@pytest.mark.parametrize("scope", [EVERY_SCOPE, None])
+async def test_no_issue(
+    hass: HomeAssistant, config_entry: MockConfigEntry, mock_parcels: AiohttpClientMocker, scope: str | None
+) -> None:
+    """A connection allowed to edit, or a token that doesn't list its scopes, raises nothing."""
+    stored = {key: value for key, value in token().items() if key != "scope"}
+    if scope is not None:
+        stored["scope"] = scope
+    config_entry.add_to_hass(hass)
+    hass.config_entries.async_update_entry(config_entry, data={**config_entry.data, "token": stored})
+    assert await async_setup_component(hass, DOMAIN, {})
+    await hass.async_block_till_done()
+    assert config_entry.state is ConfigEntryState.LOADED
+    assert ir.async_get(hass).async_get_issue(DOMAIN, ISSUE_MISSING_EDIT_SCOPE) is None
+
+
+async def test_remove_clears_the_issue(
+    hass: HomeAssistant, setup_integration: MockConfigEntry, aioclient_mock: AiohttpClientMocker
+) -> None:
+    """Removing Peek removes its issue too."""
+    assert edit_issue(hass) is not None
+    aioclient_mock.post(REVOKE_URL)
+    await hass.config_entries.async_remove(setup_integration.entry_id)
+    await hass.async_block_till_done()
+    assert ir.async_get(hass).async_get_issue(DOMAIN, ISSUE_MISSING_EDIT_SCOPE) is None
+
+
 async def test_remove_when_revoke_fails(
     hass: HomeAssistant,
     setup_integration: MockConfigEntry,
@@ -194,11 +269,11 @@ async def test_card_is_served(hass: HomeAssistant, hass_client: ClientSessionGen
     assert await async_setup_component(hass, DOMAIN, {})
     client = await hass_client()
     for name in ("peek-parcels-card.js", "peek-pip.js", "peek-trucks.js"):
-        response = await client.get(f"/peek/static/0.2.1/{name}")
+        response = await client.get(f"/peek/static/0.2.2/{name}")
         assert response.status == HTTPStatus.OK
         assert "javascript" in response.headers["Content-Type"]
         assert "max-age" in response.headers.get("Cache-Control", "")
-    assert (await client.get("/peek/static/0.2.1/missing.js")).status == HTTPStatus.NOT_FOUND
+    assert (await client.get("/peek/static/0.2.2/missing.js")).status == HTTPStatus.NOT_FOUND
 
 
 async def test_card_on_dashboards(hass: HomeAssistant) -> None:
@@ -206,7 +281,7 @@ async def test_card_on_dashboards(hass: HomeAssistant) -> None:
     hass.config.components.add("frontend")
     with patch("custom_components.peek.card.add_extra_js_url") as add:
         assert await async_setup_component(hass, DOMAIN, {})
-    add.assert_called_once_with(hass, "/peek/static/0.2.1/peek-parcels-card.js")
+    add.assert_called_once_with(hass, "/peek/static/0.2.2/peek-parcels-card.js")
 
 
 async def test_card_without_frontend(hass: HomeAssistant) -> None:

@@ -7,10 +7,15 @@
       "reauth_confirm": {
         "title": "Sign in to Peek again",
         "description": "Peek needs you to sign in again: the connection expired or was removed, or it isn’t allowed to see, add or edit parcels yet."
+      },
+      "reconfigure": {
+        "title": "Sign in to Peek again",
+        "description": "Opens Peek’s sign-in to connect Home Assistant again, for example to allow it to edit your parcels. Your sensors, card and automations stay as they are."
       }
     },
     "abort": {
-      "reauth_successful": "You’re signed in to Peek again."
+      "reauth_successful": "You’re signed in to Peek again.",
+      "reconfigure_successful": "You’re signed in to Peek again."
     },
     "create_entry": {
       "default": "You’re signed in to Peek.\n\nTo add the Peek parcels card to a dashboard, first reload this page (in the Home Assistant app, close it and open it again): the card loads when a page opens. Then edit the dashboard, select **Add card**, open **By card** and search for “Peek”."
@@ -102,7 +107,7 @@
       "message": "This connection may not do this. Sign in to Peek again and allow it to see and add parcels."
     },
     "missing_edit_scope": {
-      "message": "Home Assistant may not edit or archive your parcels in Peek yet. Sign in to Peek again once to allow it: select Reconfigure next to Peek in Settings › Devices & services."
+      "message": "Home Assistant may not edit or archive your parcels in Peek yet. Sign in to Peek again once to allow it: Settings › Devices & services › Peek › ⋮ › Reconfigure."
     },
     "rate_limited": {
       "message": "Too many requests to Peek. Try again in a minute."
@@ -124,6 +129,12 @@
     },
     "url_changed": {
       "message": "Peek’s address is now {url}. Sign in to Peek there."
+    }
+  },
+  "issues": {
+    "missing_edit_scope": {
+      "title": "Home Assistant may not edit your parcels in Peek yet",
+      "description": "Peek was connected before Home Assistant could edit parcels, so Peek refuses to rename, archive or restore a parcel, change its carrier, or turn its notifications on or off. To allow it, open [Peek in Devices & services]({entry_url}), select ⋮ next to the Peek entry, then **Reconfigure**, and sign in to Peek.\n\nIf you only use the sensors and the card, you can ignore this: they keep working."
     }
   },
   "services": {

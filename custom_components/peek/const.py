@@ -16,8 +16,12 @@ AUTHORIZE_PATH: Final = "/oauth/authorize"
 TOKEN_PATH: Final = "/oauth/token"
 REVOKE_PATH: Final = "/oauth/revoke"
 # Reading, adding, and editing (renaming, changing the carrier, notifications, archiving, restoring). A connection
-# signed in before editing came lacks `parcels:edit`: Peek refuses its edits, and the first one asks to sign in again.
-SCOPES: Final = "parcels:read parcels:write parcels:edit"
+# signed in before editing came lacks `parcels:edit`: Peek refuses its edits, and Repairs asks to sign in again.
+EDIT_SCOPE: Final = "parcels:edit"
+SCOPES: Final = f"parcels:read parcels:write {EDIT_SCOPE}"
+
+# The repair issue a connection without EDIT_SCOPE raises.
+ISSUE_MISSING_EDIT_SCOPE: Final = "missing_edit_scope"
 
 CONF_CLIENT_ID: Final = "client_id"
 CONF_URL: Final = "url"

@@ -7,10 +7,15 @@
       "reauth_confirm": {
         "title": "Reconnecte-toi à Peek",
         "description": "Peek te demande de te reconnecter : la connexion a expiré ou a été supprimée, ou elle n’est pas encore autorisée à voir, ajouter ou modifier des colis."
+      },
+      "reconfigure": {
+        "title": "Reconnecte-toi à Peek",
+        "description": "Ouvre la connexion à Peek pour reconnecter Home Assistant, par exemple pour l’autoriser à modifier tes colis. Tes capteurs, ta carte et tes automatisations restent comme ils sont."
       }
     },
     "abort": {
-      "reauth_successful": "Tu es de nouveau connecté à Peek."
+      "reauth_successful": "Tu es de nouveau connecté à Peek.",
+      "reconfigure_successful": "Tu es de nouveau connecté à Peek."
     },
     "create_entry": {
       "default": "Tu es connecté à Peek.\n\nPour ajouter la carte Peek parcels à un tableau de bord, recharge d’abord cette page (dans l’app Home Assistant, ferme-la et rouvre-la) : la carte se charge à l’ouverture d’une page. Modifie ensuite le tableau de bord, choisis **Ajouter une carte**, ouvre **Par carte** et cherche « Peek »."
@@ -102,7 +107,7 @@
       "message": "Cette connexion n’y est pas autorisée. Reconnecte-toi à Peek et autorise-la à voir et ajouter des colis."
     },
     "missing_edit_scope": {
-      "message": "Home Assistant ne peut pas encore modifier ni archiver tes colis dans Peek. Reconnecte-toi une fois à Peek pour l’autoriser : choisis Reconfigurer à côté de Peek dans Paramètres › Appareils et services."
+      "message": "Home Assistant ne peut pas encore modifier ni archiver tes colis dans Peek. Reconnecte-toi une fois à Peek pour l’autoriser : Paramètres › Appareils et services › Peek › ⋮ › Reconfigurer."
     },
     "rate_limited": {
       "message": "Trop de requêtes vers Peek. Réessaie dans une minute."
@@ -124,6 +129,12 @@
     },
     "url_changed": {
       "message": "L’adresse de Peek est maintenant {url}. Connecte-toi à Peek à cette adresse."
+    }
+  },
+  "issues": {
+    "missing_edit_scope": {
+      "title": "Home Assistant ne peut pas encore modifier tes colis dans Peek",
+      "description": "Peek a été connecté avant que Home Assistant puisse modifier des colis : Peek refuse donc de renommer, archiver ou restaurer un colis, d’en changer le transporteur ou d’en activer ou couper les notifications. Pour l’autoriser, ouvre [Peek dans Appareils et services]({entry_url}), choisis ⋮ à côté de l’entrée Peek, puis **Reconfigurer**, et connecte-toi à Peek.\n\nSi tu n’utilises que les capteurs et la carte, tu peux ignorer ceci : ils continuent de fonctionner."
     }
   },
   "services": {

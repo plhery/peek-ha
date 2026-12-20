@@ -365,7 +365,7 @@ async def test_edit_signed_in_before_editing(
     assert not isinstance(caught.value, ServiceValidationError)
     assert str(caught.value) == (
         "Home Assistant may not edit or archive your parcels in Peek yet. Sign in to Peek again once to allow it: "
-        "select Reconfigure next to Peek in Settings › Devices & services"
+        "Settings › Devices & services › Peek › ⋮ › Reconfigure"
     )
     assert reauth_flows(hass) == 1
 

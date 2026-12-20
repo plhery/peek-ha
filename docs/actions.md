@@ -29,7 +29,7 @@ Send only the shipping part when you can: Peek keeps the tracking numbers and th
 
 ## Editing a parcel
 
-The five actions below need Home Assistant to be allowed to edit your parcels. A Peek connected before version 0.2.0 may only see and add them: the first edit then fails with "Home Assistant may not edit or archive your parcels in Peek yet" and asks you to sign in to Peek again, once (**Reconfigure** next to Peek in **Settings › Devices & services**). Everything else keeps working meanwhile.
+The five actions below need Home Assistant to be allowed to edit your parcels. A Peek connected before version 0.2.0 may only see and add them: **Settings › Repairs** then says "Home Assistant may not edit your parcels in Peek yet", and each edit fails with "Home Assistant may not edit or archive your parcels in Peek yet". Sign in to Peek again, once, to allow them: **Settings › Devices & services › Peek › ⋮ › Reconfigure**. Everything else keeps working meanwhile, so if you don't edit parcels you can ignore the repair.
 
 Each one names the parcel by its `id` or its tracking number, and reads Peek again once the change is made. They return nothing.
 

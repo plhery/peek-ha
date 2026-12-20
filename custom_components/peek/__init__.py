@@ -6,19 +6,19 @@ from aiohttp import ClientError
 import probatio
 
 from homeassistant.const import Platform
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import (
     ConfigEntryAuthFailed,
     OAuth2TokenRequestReauthError,
 )
-from homeassistant.helpers import config_entry_oauth2_flow, config_validation as cv
+from homeassistant.helpers import config_entry_oauth2_flow, config_validation as cv, issue_registry as ir
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.typing import ConfigType
 from homeassistant.loader import async_get_integration
 
 from .api import PeekAuthError, PeekClient, PeekError, PeekUnavailableError, revoke_token
 from .card import async_setup_card
-from .const import CONF_CLIENT_ID, CONF_URL, DEFAULT_URL, DOMAIN, LOGGER
+from .const import CONF_CLIENT_ID, CONF_URL, DEFAULT_URL, DOMAIN, EDIT_SCOPE, ISSUE_MISSING_EDIT_SCOPE, LOGGER
 from .coordinator import PeekConfigEntry, PeekCoordinator, PeekRuntime
 from .oauth import PeekConfig, async_ensure_oauth, async_setup_oauth
 from .services import async_setup_services
@@ -82,10 +82,34 @@ async def async_setup_entry(hass: HomeAssistant, entry: PeekConfigEntry) -> bool
     )
     coordinator = PeekCoordinator(hass, entry, client)
     await coordinator.async_config_entry_first_refresh()
+    _async_check_edit_scope(hass, entry)
     coordinator.async_track_midnight()
     entry.runtime_data = PeekRuntime(client=client, coordinator=coordinator)
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     return True
+
+
+@callback
+def _async_check_edit_scope(hass: HomeAssistant, entry: PeekConfigEntry) -> None:
+    """Tell, in Repairs, a connection signed in before editing came to sign in again.
+
+    Peek reports the scopes it granted with each token. Without `parcels:edit` everything but editing still works, so
+    the issue is a warning the user may ignore: it is re-raised at each setup, which keeps it ignored, and goes away
+    once a sign-in grants the scope. A token that doesn't say is left alone.
+    """
+    granted = entry.data.get("token", {}).get("scope")
+    if isinstance(granted, str) and EDIT_SCOPE not in granted.split():
+        ir.async_create_issue(
+            hass,
+            DOMAIN,
+            ISSUE_MISSING_EDIT_SCOPE,
+            is_fixable=False,
+            severity=ir.IssueSeverity.WARNING,
+            translation_key=ISSUE_MISSING_EDIT_SCOPE,
+            translation_placeholders={"entry_url": f"/config/integrations/integration/{DOMAIN}"},
+        )
+    else:
+        ir.async_delete_issue(hass, DOMAIN, ISSUE_MISSING_EDIT_SCOPE)
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: PeekConfigEntry) -> bool:
@@ -95,6 +119,7 @@ async def async_unload_entry(hass: HomeAssistant, entry: PeekConfigEntry) -> boo
 
 async def async_remove_entry(hass: HomeAssistant, entry: PeekConfigEntry) -> None:
     """Give the token back, so that Peek forgets the connection too."""
+    ir.async_delete_issue(hass, DOMAIN, ISSUE_MISSING_EDIT_SCOPE)
     token = entry.data.get("token") or {}
     if not (secret := token.get("refresh_token") or token.get("access_token")):
         return

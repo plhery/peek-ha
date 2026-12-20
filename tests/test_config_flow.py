@@ -177,6 +177,36 @@ async def test_reauth(
 
 
 @pytest.mark.usefixtures("current_request_with_host")
+async def test_reconfigure(
+    hass: HomeAssistant,
+    hass_client_no_auth: ClientSessionGenerator,
+    aioclient_mock: AiohttpClientMocker,
+    config_entry: MockConfigEntry,
+    no_setup,
+) -> None:
+    """Reconfigure, in the entry's menu, signs in to Peek again by hand: every scope, the same entry, reloaded."""
+    config_entry.add_to_hass(hass)
+    assert config_entry.supports_reconfigure
+    result = await config_entry.start_reconfigure_flow(hass)
+    assert result["type"] is FlowResultType.FORM
+    assert result["step_id"] == "reconfigure"
+
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], {})
+    url = await _authorize(hass, result, hass_client_no_auth, "code=synthetic-code")
+    assert url.query["scope"] == "parcels:read parcels:write parcels:edit"
+    aioclient_mock.post(TOKEN_URL, json=NEW_TOKEN)
+    result = await hass.config_entries.flow.async_configure(result["flow_id"])
+
+    assert result["type"] is FlowResultType.ABORT
+    assert result["reason"] == "reconfigure_successful"
+    assert config_entry.data["token"]["access_token"] == "synthetic-new-access-token"
+    assert config_entry.data["token"]["scope"] == "parcels:read parcels:write parcels:edit"
+    assert config_entry.data["url"] == URL
+    assert len(hass.config_entries.async_entries(DOMAIN)) == 1
+    assert len(no_setup.mock_calls) == 1
+
+
+@pytest.mark.usefixtures("current_request_with_host")
 @pytest.mark.parametrize(
     ("conf", "client_id"),
     [

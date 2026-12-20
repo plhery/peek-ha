@@ -118,7 +118,7 @@ Each event carries the parcel's `id`, `name`, `carrier`, `status`, `status_text`
 | `peek.set_parcel_notifications` | Turns Peek's `notifications` about a `parcel` on or off. |
 | `peek.get_parcels` | Returns the parcels that match a `status`, `sort`, `search` and `limit`. |
 
-Archiving, restoring, renaming, changing the carrier and turning notifications on or off need Home Assistant to be allowed to edit your parcels. If you connected Peek before version 0.2.0, the first of them asks you to sign in to Peek again, once.
+Archiving, restoring, renaming, changing the carrier and turning notifications on or off need Home Assistant to be allowed to edit your parcels. If you connected Peek before version 0.2.0, Repairs asks you to sign in to Peek again, once: **Settings › Devices & services › Peek › ⋮ › Reconfigure**.
 
 Fields, responses and examples: [docs/actions.md](docs/actions.md).
 
@@ -133,7 +133,7 @@ Once a Peek entity is exposed to Assist, Assist can list your parcels to answer 
 | **Peek parcels** isn't in **Add card** | Reload the page. In the Home Assistant app, close the app and open it again. |
 | "Authentication expired for Peek" | Peek refused the connection, often because Home Assistant was disconnected in Peek. Select **Reconfigure** and sign in again. |
 | "This connection may not do this" | Reconfigure and allow Home Assistant to see and add parcels. |
-| "Home Assistant may not edit your parcels in Peek yet" | Peek was connected before version 0.2.0. Select **Reconfigure** and sign in again, once. |
+| "Home Assistant may not edit your parcels in Peek yet", in **Settings › Repairs** or when an edit fails | Peek was connected before version 0.2.0. Sign in again, once: **Settings › Devices & services › Peek › ⋮ › Reconfigure**. If you only use the sensors and the card, you can ignore the repair instead. |
 | "Too many requests to Peek" | Wait a minute and try again. |
 | Peek says it can't connect assistants to your account | Peek's connections for assistants are in beta and not open to every account yet. |
 
